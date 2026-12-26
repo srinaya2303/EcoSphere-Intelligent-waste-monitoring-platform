@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Smart Waste Management</title>
+
+    <!-- Leaflet.js CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <!-- Navigation Bar -->
+    <nav>
+        <div class="nav-brand">
+            <h2>🌱 EcoTrack</h2>
+            <span class="nav-subtitle">Smart Waste Management</span>
+        </div>
+
+        <div class="nav-links">
+            <a href="#dashboard">Dashboard</a>
+            <a href="#analytics">Analytics</a>
+            <a href="#leaderboard">Leaderboard</a>
+            <a href="#reports">Reports</a>
+            <a href="#complaints">Complaints</a>
+            <a href="#pickups" class="role-admin role-collector">Pickups</a>
+            <a href="#collections" class="role-admin role-collector">Collections</a>
+        </div>
+
+        <div class="nav-auth">
+            <button id="notifBellBtn" class="btn-icon hidden" type="button" title="Notifications">
+                🔔 <span id="notifBadge" class="badge-count hidden">0</span>
+            </button>
+            <div id="userInfo" class="user-info hidden">
+                <span id="userName"></span>
+                <span id="userRoleBadge" class="role-pill"></span>
+                <span id="userPointsBadge" class="points-pill hidden">0 pts</span>
+                <button id="logoutBtn" class="btn-secondary btn-sm" type="button">Logout</button>
+            </div>
+            <button id="openAuthBtn" class="btn-light btn-sm" type="button">Login / Register</button>
+        </div>
+    </nav>
+
+    <!-- Notifications Drawer -->
+    <div id="notifPanel" class="notif-panel hidden">
+        <div class="notif-header">
+            <strong>Notifications</strong>
+            <button id="markAllReadBtn" class="btn-link" type="button">Mark all read</button>
+        </div>
+        <div id="notifList" class="notif-list">
+            <p class="muted">No notifications yet.</p>
+        </div>
+    </div>
+
+    <!-- Hero / Home Section -->
+    <section id="home" class="hero">
+        <h1>Smart Waste Management System</h1>
+        <p>Report waste with geolocation & photo proof, track pickups in real time, earn eco-points, and drive data-backed cleanliness.</p>
+        <div class="hero-actions">
+            <a href="#reports" class="btn-primary">Report Waste</a>
+            <a href="#analytics" class="btn-outline">View Analytics</a>
+        </div>
+    </section>
+
+    <!-- Dashboard KPI Cards -->
+    <section id="dashboard">
+        <div class="section-head">
+            <h2>EcoTrack Dashboard</h2>
+            <button id="exportCsvBtn" class="btn-primary btn-sm role-admin role-collector hidden" type="button">
+                ⬇ Export CSV
+            </button>
+        </div>
+
+        <div class="dashboard-cards">
+            <div class="card">
+                <h3>Total Reports</h3>
+                <p id="totalReports">0</p>
+            </div>
+            <div class="card">
+                <h3>Collected Reports</h3>
+                <p id="collectedReports">0</p>
+            </div>
+            <div class="card">
+                <h3>Total Pickups</h3>
+                <p id="totalPickups">0</p>
+            </div>
+            <div class="card">
+                <h3>Waste Collected</h3>
+                <p id="totalWaste">0 kg</p>
+            </div>
+            <div class="card">
+                <h3>Complaints</h3>
+                <p id="totalComplaints">0</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Analytics Dashboard (Chart.js) -->
+    <section id="analytics">
+        <h2>Analytics & Insights</h2>
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3>Waste Collected by Area (kg)</h3>
+                <canvas id="areaChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3>Reports by Category</h3>
+                <canvas id="categoryChart"></canvas>
+            </div>
+            <div class="chart-card chart-wide">
+                <h3>Monthly Trends (Reports & kg Collected)</h3>
+                <canvas id="trendChart"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <!-- Eco-Points Leaderboard -->
+    <section id="leaderboard">
+        <h2>🏆 Eco-Points Leaderboard</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Citizen</th>
+                        <th>Reports</th>
+                        <th>Collected</th>
+                        <th>Eco-Points</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboardTable"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Waste Report Section -->
+    <section id="reports">
+        <h2>Report Waste</h2>
+        <p id="reportAuthHint" class="auth-banner hidden">Please log in to submit and manage waste reports.</p>
+
+        <form id="reportForm" class="app-form auth-required">
+            <div class="form-row">
+                <select id="category_id" required>
+                    <option value="">Select Waste Category...</option>
+                </select>
+                <input type="text" id="area" placeholder="Area / Locality (e.g. Anna Nagar)">
+            </div>
+
+            <textarea id="description" placeholder="Describe the waste issue" required></textarea>
+
+            <input type="text" id="address" placeholder="Street Address / Landmark" required>
+
+            <div class="form-row">
+                <input type="number" step="any" id="latitude" placeholder="Latitude (optional)">
+                <input type="number" step="any" id="longitude" placeholder="Longitude (optional)">
+                <button type="button" id="useLocationBtn" class="btn-secondary">📍 Use My Location</button>
+            </div>
+
+            <p class="muted">Click on the mini-map below to pin the exact waste location:</p>
+            <div id="pickerMap" class="map-picker"></div>
+
+            <div class="file-input-group">
+                <label for="report_image">Upload Waste Photo (Cloudinary / Local):</label>
+                <input type="file" id="report_image" accept="image/*">
+            </div>
+
+            <button type="submit" class="btn-primary">Submit Report</button>
+        </form>
+
+        <h2>All Waste Reports</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Photo</th>
+                        <th>Category</th>
+                        <th>Description</th>
+                        <th>Area / Address</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="reportsTable"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Complaints Section -->
+    <section id="complaints">
+        <h2>Submit a Complaint</h2>
+        <form id="complaintForm" class="app-form auth-required">
+            <textarea id="complaint_text" placeholder="Describe your complaint" required></textarea>
+            <input type="text" id="complaint_address" placeholder="Address" required>
+            <button type="submit" class="btn-primary">Submit Complaint</button>
+        </form>
+
+        <h2>All Complaints</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Complaint</th>
+                        <th>Address</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="complaintsTable"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Pickup Management Section (Admin & Collector) -->
+    <section id="pickups" class="role-admin role-collector hidden">
+        <h2>Schedule Waste Pickup</h2>
+        <form id="pickupForm" class="app-form role-admin hidden">
+            <select id="report_id" required>
+                <option value="">Select Pending Report...</option>
+            </select>
+            <select id="collector_id" required>
+                <option value="">Select Collector...</option>
+            </select>
+            <input type="date" id="pickup_date" required>
+            <button type="submit" class="btn-primary">Schedule Pickup</button>
+        </form>
+
+        <h2>Pickup Schedules</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Pickup ID</th>
+                        <th>Report ID</th>
+                        <th>Location</th>
+                        <th>Collector</th>
+                        <th>Pickup Date</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="pickupsTable"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Waste Collection Section (Admin & Collector) -->
+    <section id="collections" class="role-admin role-collector hidden">
+        <h2>Waste Collection & Verification Proof</h2>
+        <form id="collectionForm" class="app-form">
+            <select id="pickup_id" required>
+                <option value="">Select Pickup Schedule...</option>
+            </select>
+            <input type="number" id="quantity_kg" placeholder="Collected Quantity (kg)" min="0.01" step="0.01" required>
+            <textarea id="remarks" placeholder="Collection remarks (optional)"></textarea>
+            <div class="file-input-group">
+                <label for="proof_image">Upload Verification Proof Photo:</label>
+                <input type="file" id="proof_image" accept="image/*">
+            </div>
+            <button type="submit" class="btn-primary">Add Collection Record</button>
+        </form>
+
+        <h2>Collection Records</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Pickup</th>
+                        <th>Proof</th>
+                        <th>Collector</th>
+                        <th>Quantity (kg)</th>
+                        <th>Remarks</th>
+                        <th>Collected At</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="collectionsTable"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Auth Modal -->
+    <div id="authModal" class="modal hidden">
+        <div class="modal-card">
+            <button class="modal-close" id="closeAuthModal" type="button">×</button>
+            <div class="modal-tabs">
+                <button type="button" id="loginTab" class="tab active">Login</button>
+                <button type="button" id="registerTab" class="tab">Register</button>
+            </div>
+
+            <form id="loginForm" class="modal-form">
+                <input type="email" id="loginEmail" placeholder="Email" required>
+                <input type="password" id="loginPassword" placeholder="Password" required>
+                <button type="submit" class="btn-primary">Login</button>
+            </form>
+
+            <form id="registerForm" class="modal-form hidden">
+                <input type="text" id="registerName" placeholder="Full Name" required>
+                <input type="email" id="registerEmail" placeholder="Email" required>
+                <input type="password" id="registerPassword" placeholder="Password (min 6 chars)" minlength="6" required>
+                <select id="registerRole" required>
+                    <option value="citizen">Citizen</option>
+                    <option value="collector">Waste Collector</option>
+                    <option value="admin">Admin</option>
+                </select>
+                <button type="submit" class="btn-primary">Create Account</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Report Modal -->
+    <div id="editReportModal" class="modal hidden">
+        <div class="modal-card">
+            <button class="modal-close" id="closeEditModal" type="button">×</button>
+            <h3>Edit Waste Report</h3>
+            <form id="editReportForm" class="modal-form">
+                <input type="hidden" id="edit_report_id">
+                <select id="edit_category_id" required></select>
+                <textarea id="edit_description" placeholder="Description" required></textarea>
+                <input type="text" id="edit_address" placeholder="Address" required>
+                <input type="text" id="edit_area" placeholder="Area">
+                <div class="form-row">
+                    <input type="number" step="any" id="edit_latitude" placeholder="Latitude">
+                    <input type="number" step="any" id="edit_longitude" placeholder="Longitude">
+                </div>
+                <button type="submit" class="btn-primary">Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- Libraries -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <script src="js/script.js"></script>
+</body>
+</html>
